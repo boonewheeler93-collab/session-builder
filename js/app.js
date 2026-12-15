@@ -650,6 +650,7 @@ async function startBuild(wid, machineId) {
       id: r.id, type: r.type, title: r.title, libPath: r.song?.path, version: r.version?.name, file: r.file,
       start: +r.t.start.toFixed(4), countIn: +r.t.countIn.toFixed(4), end: +r.t.end.toFixed(4), bpm: r.bpm, meter: r.meter.join("/"),
       shift: r.type === "song" && !r.pnt ? r.shift : 0, pnt: r.pnt || undefined,
+      key: r.type === "song" && r.shift && !r.pnt ? r.planKey : undefined, // shifted stems are named for this key
       pad: r.type === "moment" && r.padOn ? { key: r.padKey, file: r.padFile, start: +r.t.padStart.toFixed(3), end: +r.t.padEnd.toFixed(3) } : undefined,
       stems: r.map?.filter((m) => m.track).map((m) => ({ file: m.file, track: m.track, shift: m.pitched, formant: m.formant, muted: m.muted || false })),
     })),
