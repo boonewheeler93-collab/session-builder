@@ -455,3 +455,39 @@ button.rb-seg { cursor: pointer; }
   .iconbtn { width: 48px; height: 48px; }
   .btn.small { min-height: 42px; }
 }
+
+/* =====================================================================================================
+   Full-screen layout (Boone, Dec 14 2026): every screen uses the whole window, on desktop especially.
+   Phones stay one column; from 1100 px wide screens split into columns instead of one centred strip.
+   ===================================================================================================== */
+.wrap { max-width: none; width: 100%; min-height: 100vh; min-height: 100dvh;
+  padding: clamp(14px, 1.6vw, 28px) clamp(14px, 2.4vw, 44px) 40px; gap: clamp(14px, 1.2vw, 20px); }
+.home { max-width: none; }
+.home-grid, .home-side, .home-main, .col, .dmain, .dside { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.home-sync { line-height: 1.5; }
+.wkgrid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.wkgrid > .wk.next { grid-column: 1 / -1; }
+.cols { display: grid; gap: clamp(14px, 1.2vw, 20px); grid-template-columns: 1fr; align-items: start; }
+.cards { columns: 420px; column-gap: 16px; }
+.cards > * { break-inside: avoid; margin: 0 0 16px; width: 100%; }
+.bankbar { display: flex; flex-direction: column; gap: 12px; }
+.bank { grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+.tl .inner { min-width: 760px; }
+@media (min-width: 1100px) {
+  .home-grid { display: grid; grid-template-columns: clamp(300px, 22vw, 400px) minmax(0, 1fr); align-items: start; gap: clamp(16px, 1.6vw, 28px); }
+  .home-side { position: sticky; top: 16px; }
+  .cols { grid-template-columns: minmax(0, 1.25fr) minmax(360px, 1fr); }
+  .col:last-child { position: sticky; top: 16px; }
+  /* weekend: the running order stays in view on the left; the selected item fills the rest */
+  .panes { flex-wrap: nowrap; gap: clamp(16px, 1.4vw, 24px); }
+  .list { flex: 0 0 clamp(320px, 24vw, 440px); max-width: none; position: sticky; top: 16px;
+    max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; }
+  .detailcol { flex: 1 1 auto; }
+  .bankbar { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .bankbar .tabs { flex: 0 0 360px; }
+  .bankbar .input { flex: 1 1 320px; width: auto; }
+}
+@media (min-width: 1600px) {
+  .detailcol { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(360px, 1fr); align-items: start; }
+  .dside { position: sticky; top: 16px; }
+}

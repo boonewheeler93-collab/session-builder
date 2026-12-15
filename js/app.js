@@ -150,16 +150,19 @@ function viewHome() {
       <div class="row"><a class="iconbtn" href="#/bank" aria-label="Song bank">${icon.lib}</a><a class="iconbtn" href="#/settings" aria-label="Settings">${icon.gear}</a></div>
     </div>
     ${modeBanner()}
+    <div class="home-grid"><aside class="home-side">
     <div class="glass machines">
       <span class="label">Computers</span>
       ${machines.length ? machines.map(([id, m]) => `<div class="machine"><span class="row"><span class="dot ${m.online ? "on" : "off"}"></span>${h(m.name)}</span>
         <span class="small" style="color:${m.online ? "var(--ok)" : "var(--ink-4)"}">${m.online ? (m.proTools ? `Online · ${m.openSession ? h(m.openSession) + " open" : "Pro Tools open"}` : "Online · Pro Tools closed") + (m.kind === "booth" ? " · booth" : "") : "Offline · seen " + ago(m.lastSeen)}</span></div>`).join("")
         : `<span class="small muted">No helper has registered yet. Install the helper on a laptop to build sessions.</span>`}
     </div>
+    <div class="small muted home-sync">Planning Center synced ${ago(sync.lastRun)} · Library ${libLine()}</div>
+    </aside><div class="home-main">
     <span class="label">Upcoming weekends</span>
-    ${upcoming.length ? upcoming.map(card).join("") : `<div class="glass wk"><span class="muted">No upcoming Northland weekend plans synced yet.</span></div>`}
-    ${past.length ? `<span class="label" style="margin-top:8px">Recent</span>${past.map((w) => card(w, 99)).join("")}` : ""}
-    <div class="small muted" style="text-align:center">Planning Center synced ${ago(sync.lastRun)} · Library ${libLine()}</div>
+    <div class="wkgrid">${upcoming.length ? upcoming.map(card).join("") : `<div class="glass wk next"><span class="muted">No upcoming Northland weekend plans synced yet.</span></div>`}</div>
+    ${past.length ? `<span class="label" style="margin-top:8px">Recent</span><div class="wkgrid">${past.map((w) => card(w, 99)).join("")}</div>` : ""}
+    </div></div>
   </div>`;
 }
 const libLine = () => (lib ? `indexed ${ago(lib.generatedAt)} (${lib.worship.length} songs, ${lib.walkins.length} walk-ins)` : libStatus === "loading" ? "loading…" : "not available");
@@ -200,8 +203,8 @@ function viewWeekend(wid) {
         ${!songsN ? `<p class="small muted" style="padding:4px 8px">The plan has no songs yet. Add them here, then send the set to Planning Center.</p>` : ""}
       </div>
       <div class="detailcol" id="detail">
-        ${r ? detailHtml(wid, w, B, r) : ""}
-        ${sessionCard(B)}
+        <div class="dmain">${r ? detailHtml(wid, w, B, r) : ""}</div>
+        <div class="dside">${sessionCard(B)}</div>
       </div>
     </div>
   </div>`;
@@ -501,13 +504,13 @@ function viewBank(wid) {
       <div><span class="label">${w ? (forItem ? `Choosing stems for ${h(forItem.title || "the walk-in")}` : `Adding to ${h(weekendTitle(w))}`) : "Dropbox stem library · read-only"}</span><h1>Song bank</h1></div></div>
       ${w ? `<a class="btn primary" href="${h(back)}">Done</a>` : ""}</div>
     ${!lib ? `<div class="banner local">${libStatus === "loading" ? "Loading the library…" : "No library index yet. Run the helper's library scan (helper/library_index.py) on a laptop with Dropbox."}</div>` : ""}
-    <div class="tabs" role="tablist">
+    <div class="bankbar"><div class="tabs" role="tablist">
       <button role="tab" class="${tab === "worship" ? "on" : ""}" aria-selected="${tab === "worship"}" data-act="bank-tab" data-v="worship">Worship songs</button>
       <button role="tab" class="${tab === "walkin" ? "on" : ""}" aria-selected="${tab === "walkin"}" data-act="bank-tab" data-v="walkin">Walk-ins</button>
     </div>
     <label class="sr" for="bankQ">Search</label>
-    <input id="bankQ" class="input" type="search" placeholder="${tab === "walkin" ? "Search walk-ins by title or artist" : "Search worship songs"}" value="${h(ui.bankQ)}" data-in="bankQ" style="max-width:520px">
-    <div class="wrapflex">${secs.map((s) => `<button class="sec ${s === sec ? "on" : ""}" data-act="bank-sec" data-v="${h(s)}">${h(s)}</button>`).join("")}</div>
+    <input id="bankQ" class="input" type="search" placeholder="${tab === "walkin" ? "Search walk-ins by title or artist" : "Search worship songs"}" value="${h(ui.bankQ)}" data-in="bankQ">
+    <div class="wrapflex">${secs.map((s) => `<button class="sec ${s === sec ? "on" : ""}" data-act="bank-sec" data-v="${h(s)}">${h(s)}</button>`).join("")}</div></div>
     <div class="bank" id="bankList">${bankList(wid, forId, tab, sec, secKey)}</div>
   </div>`;
 }
@@ -601,15 +604,17 @@ function viewSend(wid) {
       ${req?.message ? `<span class="small">${h(req.message)}</span>` : ""}
       ${s.status === "queued" ? `<span class="small muted">The pco-tools job checks for requests every ~5 minutes.</span>` : ""}
       ${s.status === "sent" ? `<span class="small muted">Planning Center is the source of truth again; later edits there sync back here.</span>` : ""}</div>` : "";
-  return `<div class="wrap" style="max-width:720px">
+  return `<div class="wrap">
     <div class="top"><div class="row" style="gap:12px"><a class="iconbtn" href="#/w/${h(wid)}" aria-label="Back to the weekend">${icon.back}</a>
       <div><span class="label">Send to Planning Center · ${h(w.serviceType || "Northland | Weekend")}</span><h1 class="num">${h(weekendTitle(w))}</h1></div></div></div>
     ${modeBanner()}
+    <div class="cols"><div class="col">
     ${status}
     ${p.blockers.length ? `<div class="flags">${p.blockers.map((b) => `<div class="flag error">${h(b)}</div>`).join("")}</div>` : ""}
     <div class="glass card" style="gap:10px"><span class="label">What will change (${p.changes.length})</span>
       ${p.changes.length ? p.changes.map((c) => `<span class="check"><i style="border-color:var(--accent)"></i>${h(c.text)}${c.arrangement && c.arrangement !== "Default" ? ` <span class="tag">${h(c.arrangement)}</span>` : ""}</span>`).join("") : `<span class="muted">Nothing to send — the plan already matches.</span>`}
     </div>
+    </div><div class="col">
     <div class="glass card" style="gap:8px"><span class="label">Stays as it is</span>
       <span class="small muted">Template items and everything in PRE-EXPERIENCE, STAGE TIME, MESSAGE and CLOSE are never touched, and item notes (who leads, cues) are never overwritten.</span>
       ${p.keep.map((k) => `<span class="small">${h(k.title)} <span class="muted">· ${h(k.why)}</span></span>`).join("")}
@@ -618,7 +623,7 @@ function viewSend(wid) {
     ${needConfirm ? `<label class="switch"><input type="checkbox" id="sendConfirm"> Yes, replace the walk-in title that's already in the plan</label>` : ""}
     <button class="btn primary" style="min-height:54px;font-size:16px" data-act="send-pco" data-w="${h(wid)}" ${p.blockers.length || !p.changes.length ? "disabled" : ""}>Send ${p.changes.length} change${p.changes.length === 1 ? "" : "s"} to Planning Center</button>
     <span class="small muted" style="text-align:center">The planner never writes to Planning Center itself: the pco-tools job does it with Boone's token and reports back here.</span>
-  </div>`;
+  </div></div></div>`;
 }
 
 async function sendToPco(wid) {
@@ -691,23 +696,26 @@ function viewBuild(wid) {
       ${job.status === "failed" ? `<div class="flag error">${h(job.detail || "The build failed.")}</div>` : ""}
     </div>`;
   }
-  return `<div class="wrap" style="max-width:640px">
+  const whatHtml = `<div class="glass card" style="gap:6px"><span class="label">What gets built</span>
+      <span class="small">${B.resolved.filter((r) => r.type !== "countdown" && r.type !== "beginsNow").map((r) => h(r.title || "Walk-in") + (r.shift && !r.pnt ? ` (${fmtShift(r.shift)})` : "")).join(" · ")}</span>
+      <span class="small muted">${B.tl.tempoMap.length} tempo events · ${B.tl.markers.length} markers · ends ${fmt(B.tl.end)} · clip gain set on every stem${B.resolved.filter((r) => r.shift && !r.pnt).length ? ` · ${B.resolved.filter((r) => r.shift && !r.pnt).length} song${B.resolved.filter((r) => r.shift && !r.pnt).length > 1 ? "s" : ""} pitch-shifted automatically` : ""}</span></div>`;
+  return `<div class="wrap">
     <div class="top"><div class="row" style="gap:12px"><a class="iconbtn" href="#/w/${h(wid)}" aria-label="Back to the weekend">${icon.back}</a>
       <div><span class="label">Build · ${h(weekendTitle(w))}</span><h1 class="num">${h(name)}</h1></div></div></div>
     ${modeBanner()}
+    <div class="cols"><div class="col">
     ${jobHtml}
     ${finalHtml(wid, w, job)}
+    ${whatHtml}
+    ${errors.length ? `<div class="flags">${errors.map((f) => `<div class="flag error">${h(f.title)}: ${h(f.text)}</div>`).join("")}</div>` : ""}
+    ${warns.length ? `<details class="more"><summary>${warns.length} thing${warns.length > 1 ? "s" : ""} to check first</summary><div class="flags" style="margin-top:8px">${warns.map((f) => `<div class="flag warn">${h(f.title)}: ${h(f.text)}</div>`).join("")}</div></details>` : ""}
+    </div><div class="col">
     <div class="field"><span class="label">Build on</span>${machines.map(([id, m]) => `<button class="pick ${id === pick ? "on" : ""}" data-act="pick-machine" data-v="${h(id)}" aria-pressed="${id === pick}">
       <span><span style="font-size:15px;font-weight:600;display:block">${h(m.name)}</span><span class="small muted">${m.online ? (m.proTools ? (m.openSession ? `Online · ${h(m.openSession)} is open — close it to build` : "Online · Pro Tools open") : "Online · open Pro Tools to build") : "Offline · build waits until it's on"}</span></span><span class="dot ${m.online ? "on" : "off"}" style="width:10px;height:10px"></span></button>`).join("") || `<span class="muted small">No computers registered yet.</span>`}</div>
     ${existing ? `<div class="flag warn">Already ${h(w.build.status)} by ${h(w.build.by)} on ${h(machinesNow()[w.build.machine]?.name || w.build.machine)} (${ago(w.build.at)}). Rebuilding makes a new session; it never overwrites theirs, and the lighting director's SMPTE/video edits stay in the earlier copy.</div>` : ""}
-    ${errors.length ? `<div class="flags">${errors.map((f) => `<div class="flag error">${h(f.title)}: ${h(f.text)}</div>`).join("")}</div>` : ""}
-    ${warns.length ? `<details class="more"><summary>${warns.length} thing${warns.length > 1 ? "s" : ""} to check first</summary><div class="flags" style="margin-top:8px">${warns.map((f) => `<div class="flag warn">${h(f.title)}: ${h(f.text)}</div>`).join("")}</div></details>` : ""}
-    <div class="glass card" style="gap:6px"><span class="label">What gets built</span>
-      <span class="small">${B.resolved.filter((r) => r.type !== "countdown" && r.type !== "beginsNow").map((r) => h(r.title || "Walk-in") + (r.shift && !r.pnt ? ` (${fmtShift(r.shift)})` : "")).join(" · ")}</span>
-      <span class="small muted">${B.tl.tempoMap.length} tempo events · ${B.tl.markers.length} markers · ends ${fmt(B.tl.end)} · clip gain set on every stem${B.resolved.filter((r) => r.shift && !r.pnt).length ? ` · ${B.resolved.filter((r) => r.shift && !r.pnt).length} song${B.resolved.filter((r) => r.shift && !r.pnt).length > 1 ? "s" : ""} pitch-shifted automatically` : ""}</span></div>
     <button class="btn primary" style="min-height:54px;font-size:16px" data-act="start-build" data-w="${h(wid)}" data-m="${h(pick || "")}" ${errors.length || !pick ? "disabled" : ""}>${existing ? "Rebuild" : "Build"} on ${h(machinesNow()[pick]?.name || "…")}</button>
     <span class="small muted" style="text-align:center">You can close this page — the planner shows progress when you come back.</span>
-  </div>`;
+  </div></div></div>`;
 }
 
 async function startBuild(wid, machineId) {
@@ -811,8 +819,9 @@ function simulateJob(wid, jobId) {
 function viewSettings() {
   const S = settings();
   const num = (k, label) => `<label class="field"><span>${label}</span><input class="input num" inputmode="decimal" value="${h(S[k])}" data-set="${k}"></label>`;
-  return `<div class="wrap" style="max-width:720px">
+  return `<div class="wrap">
     <div class="top"><div class="row" style="gap:12px"><a class="iconbtn" href="#/" aria-label="Back">${icon.back}</a><div><span class="label">Session Builder</span><h1>Settings</h1></div></div></div>
+    <div class="cards">
     <div class="glass card"><span class="label">You</span>
       <label class="field"><span>Your name (this device) — shown on builds you start</span><input class="input" id="nameIn" value="${h(me())}" data-ch="name" autocomplete="name"></label></div>
     <div class="glass card"><span class="label">Sync</span>
@@ -836,7 +845,7 @@ function viewSettings() {
     <div class="glass card"><span class="label">Library</span><span class="small">${libLine()}</span>
       <span class="small muted">The laptop helper scans the Dropbox library (read-only) and publishes the index. Lengths are estimates until the helper reads the files.</span></div>
     ${store.mode === "local" ? `<div class="glass card"><span class="label">Test data</span><button class="btn small" data-act="reset-demo" style="align-self:flex-start">Reset sample weekends</button></div>` : ""}
-  </div>`;
+  </div></div>`;
 }
 
 // ----- modal -----
