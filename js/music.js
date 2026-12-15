@@ -83,7 +83,8 @@ export function trackForStem(stem) {
 
 const PITCH_FROM = TEMPLATE_TRACKS.indexOf("BASS SYNTH");
 export const isPitchedTrack = (t) => TEMPLATE_TRACKS.indexOf(t) >= PITCH_FROM;
-const FORMANT_ON = /^(lead vocal|BGV|AG|piano|PIANO|eg |EG |STRINGS|TRACK)/;
+// TRACK stems (full mixes): formants shift with the pitch, like Pitch 'n Time LE — Boone, Dec 15 2026
+const FORMANT_ON = /^(lead vocal|BGV|AG|piano|PIANO|eg |EG |STRINGS)/;
 export const formantDefault = (t) => FORMANT_ON.test(t);
 
 /**
