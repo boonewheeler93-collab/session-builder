@@ -23,6 +23,12 @@ function snap(t, origin, bar) {
   return { t: origin + k * bar, bar: k };
 }
 
+/** The first bar line at or after t (never earlier). */
+function snapAfter(t, origin, bar) {
+  const k = Math.ceil((t - origin) / bar - 1e-6);
+  return { t: origin + k * bar, bar: k };
+}
+
 export function computeTimeline(items, settings) {
   const S = settings;
   const parts = [];
@@ -52,14 +58,13 @@ export function computeTimeline(items, settings) {
       const ns = nextSongAfter(i);
       if (ns) { p.bpm = ns.bpm; p.meter = ns.meter; p.bar = barSec(p.bpm, p.meter); p.gridFrom = ns.title; }
     } else {
-      // Downbeat (end of count-in) lands right after the previous audio ends.
-      const idealDownbeat = prevEnd + (S.gapSec || 0);
-      p.idealStart = idealDownbeat - p.countIn;
-      if (prev?.type === "moment") {
-        // After a moment: the moment's planned length decides the downbeat.
-        p.idealStart = prev.start + prev.lengthSec - p.countIn;
-      }
-      const s = snap(p.idealStart, grid.origin, grid.bar);
+      // Transition rule (Boone, Dec 7 2026, for now): no automatic transition timing. The part's file (bar 1,
+      // count-in included) starts at the first bar line at or after the very end of the previous part's audio, so
+      // nothing overlaps; Boone times the transitions by hand in Pro Tools. (Was: downbeat right after the
+      // previous audio, count-in overlapping it.)
+      p.idealStart = prevEnd + (S.gapSec || 0);
+      if (prev?.type === "moment") p.idealStart = prev.start + prev.lengthSec;
+      const s = snapAfter(p.idealStart, grid.origin, grid.bar);
       p.start = s.t + nudge * grid.bar;
       p.snapBar = s.bar + nudge;
       p.gridOf = grid.title;

@@ -152,7 +152,7 @@ function viewHome() {
     <div class="glass machines">
       <span class="label">Computers</span>
       ${machines.length ? machines.map(([id, m]) => `<div class="machine"><span class="row"><span class="dot ${m.online ? "on" : "off"}"></span>${h(m.name)}</span>
-        <span class="small" style="color:${m.online ? "var(--ok)" : "var(--ink-4)"}">${m.online ? (m.kind === "booth" ? "Online · booth" : m.proTools ? "Online · Pro Tools open" : "Online · Pro Tools closed") : "Offline · seen " + ago(m.lastSeen)}</span></div>`).join("")
+        <span class="small" style="color:${m.online ? "var(--ok)" : "var(--ink-4)"}">${m.online ? (m.proTools ? `Online · ${m.openSession ? h(m.openSession) + " open" : "Pro Tools open"}` : "Online · Pro Tools closed") + (m.kind === "booth" ? " · booth" : "") : "Offline · seen " + ago(m.lastSeen)}</span></div>`).join("")
         : `<span class="small muted">No helper has registered yet. Install the helper on a laptop to build sessions.</span>`}
     </div>
     <span class="label">Upcoming weekends</span>
@@ -578,21 +578,22 @@ async function sendToPco(wid) {
 }
 
 // ----- build -----
+// Steps the laptop helper reports (helper/build.py), in order.
 const BUILD_STEPS = [
   ["copy", "Copy stems from Dropbox"],
-  ["shift", "Pitch-shift stems (Rubber Band)"],
+  ["shift", "Pitch-shift stems to the plan key"],
   ["session", "Create session from template"],
   ["import", "Import audio into the session"],
-  ["spot", "Place clips"],
-  ["tempo", "Tempo and meter changes"],
-  ["markers", "Markers"],
-  ["mute", "Mute lead vocal, check outputs"],
+  ["spot", "Each part left to right: tempo & meter, clips, marker"],
+  ["gain", "Set clip gain on every stem"],
+  ["mute", "Mute lead vocal and save"],
 ];
+const MOUSE_STEPS = ["spot", "gain"]; // the helper drives Pro Tools' own dialogs and clip gain faders here
 function viewBuild(wid) {
   const w = weekends()[wid];
   if (!w) return viewHome();
   const B = buildWeekend(w, ctx());
-  const machines = Object.entries(machinesNow()).filter(([, m]) => m.kind !== "booth");
+  const machines = Object.entries(machinesNow()); // the booth Mac mini builds too (Boone, Dec 14 2026)
   const mine = machines.find(([, m]) => m.owner && m.owner.toLowerCase() === (me() || "").toLowerCase());
   const pick = ui.buildMachine && machines.some(([id]) => id === ui.buildMachine) ? ui.buildMachine : (mine || machines.find(([, m]) => m.online) || machines[0] || [])[0];
   const job = w.build?.jobId ? (store.get("jobs") || {})[w.build.jobId] : null;
@@ -611,9 +612,11 @@ function viewBuild(wid) {
         return `<div class="stp"><span class="ic ${st}">${st === "done" ? "✓" : st === "fail" ? "!" : ""}</span><span><span style="font-size:15px;${st === "todo" ? "color:var(--ink-3)" : "font-weight:500"}">${h(label)}</span>${job.detail && i === doneN ? `<br><span class="small muted">${h(job.detail)}</span>` : ""}</span></div>`;
       }).join("")}</div>
       ${job.status === "queued" ? `<p class="small muted" style="margin:0">Waiting for the helper to pick it up. Pro Tools must be open on that computer.</p>` : ""}
-      ${job.status === "done" ? `<p class="small" style="margin:0">${h(job.detail || "Saved in TRACKS / " + name + ".")}${job.result?.test ? " <b>Test build</b> (test mode is on)." : ""}</p>
+      ${job.status === "running" && MOUSE_STEPS.includes(job.step) ? `<div class="flag warn">Hands off the mouse and keyboard on ${h(machinesNow()[job.machine]?.name || job.machine)} — the helper is working in Pro Tools (about 8 minutes in all).</div>` : ""}
+      ${job.status === "done" ? `<p class="small" style="margin:0">${h(job.detail || "Saved in _IN PROGRESS / " + name + ".")}${job.result?.test ? " <b>Test build</b> (test mode is on)." : ""}</p>
         ${(job.result?.manual || []).length || B.handWork.length ? `<details class="more" open><summary>To do by hand in Pro Tools (${(job.result?.manual || []).length + B.edits.length})</summary><div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">
-          ${[...(job.result?.manual || []), ...B.edits.map((e) => e.title + " · arrangement: " + e.text)].map((t) => `<span class="check"><i></i>${h(t)}</span>`).join("")}</div></details>` : "<p class=\"small\" style=\"margin:0\">Nothing to do by hand — ready to Finish.</p>"}` : ""}
+          ${[...(job.result?.manual || []), ...B.edits.map((e) => e.title + " · arrangement: " + e.text)].map((t) => `<span class="check"><i></i>${h(t)}</span>`).join("")}</div></details>` : "<p class=\"small\" style=\"margin:0\">Nothing to do by hand — ready to Finish.</p>"}
+        ${levelsHtml(job.result?.levels)}` : ""}
       ${job.status === "failed" ? `<div class="flag error">${h(job.detail || "The build failed.")}</div>` : ""}
     </div>`;
   }
@@ -622,14 +625,15 @@ function viewBuild(wid) {
       <div><span class="label">Build · ${h(weekendTitle(w))}</span><h1 class="num">${h(name)}</h1></div></div></div>
     ${modeBanner()}
     ${jobHtml}
+    ${finalHtml(wid, w, job)}
     <div class="field"><span class="label">Build on</span>${machines.map(([id, m]) => `<button class="pick ${id === pick ? "on" : ""}" data-act="pick-machine" data-v="${h(id)}" aria-pressed="${id === pick}">
-      <span><span style="font-size:15px;font-weight:600;display:block">${h(m.name)}</span><span class="small muted">${m.online ? (m.proTools ? "Online · Pro Tools open" : "Online · open Pro Tools to build") : "Offline · build waits until it's on"}</span></span><span class="dot ${m.online ? "on" : "off"}" style="width:10px;height:10px"></span></button>`).join("") || `<span class="muted small">No computers registered yet.</span>`}</div>
+      <span><span style="font-size:15px;font-weight:600;display:block">${h(m.name)}</span><span class="small muted">${m.online ? (m.proTools ? (m.openSession ? `Online · ${h(m.openSession)} is open — close it to build` : "Online · Pro Tools open") : "Online · open Pro Tools to build") : "Offline · build waits until it's on"}</span></span><span class="dot ${m.online ? "on" : "off"}" style="width:10px;height:10px"></span></button>`).join("") || `<span class="muted small">No computers registered yet.</span>`}</div>
     ${existing ? `<div class="flag warn">Already ${h(w.build.status)} by ${h(w.build.by)} on ${h(machinesNow()[w.build.machine]?.name || w.build.machine)} (${ago(w.build.at)}). Rebuilding makes a new session; it never overwrites theirs, and the lighting director's SMPTE/video edits stay in the earlier copy.</div>` : ""}
     ${errors.length ? `<div class="flags">${errors.map((f) => `<div class="flag error">${h(f.title)}: ${h(f.text)}</div>`).join("")}</div>` : ""}
     ${warns.length ? `<details class="more"><summary>${warns.length} thing${warns.length > 1 ? "s" : ""} to check first</summary><div class="flags" style="margin-top:8px">${warns.map((f) => `<div class="flag warn">${h(f.title)}: ${h(f.text)}</div>`).join("")}</div></details>` : ""}
     <div class="glass card" style="gap:6px"><span class="label">What gets built</span>
       <span class="small">${B.resolved.filter((r) => r.type !== "countdown" && r.type !== "beginsNow").map((r) => h(r.title || "Walk-in") + (r.shift && !r.pnt ? ` (${fmtShift(r.shift)})` : "")).join(" · ")}</span>
-      <span class="small muted">${B.tl.tempoMap.length} tempo events · ${B.tl.markers.length} markers · ends ${fmt(B.tl.end)} · ${B.resolved.filter((r) => r.shift && !r.pnt).length} songs shifted automatically</span></div>
+      <span class="small muted">${B.tl.tempoMap.length} tempo events · ${B.tl.markers.length} markers · ends ${fmt(B.tl.end)} · clip gain set on every stem${B.resolved.filter((r) => r.shift && !r.pnt).length ? ` · ${B.resolved.filter((r) => r.shift && !r.pnt).length} song${B.resolved.filter((r) => r.shift && !r.pnt).length > 1 ? "s" : ""} pitch-shifted automatically` : ""}</span></div>
     <button class="btn primary" style="min-height:54px;font-size:16px" data-act="start-build" data-w="${h(wid)}" data-m="${h(pick || "")}" ${errors.length || !pick ? "disabled" : ""}>${existing ? "Rebuild" : "Build"} on ${h(machinesNow()[pick]?.name || "…")}</button>
     <span class="small muted" style="text-align:center">You can close this page — the planner shows progress when you come back.</span>
   </div>`;
@@ -659,6 +663,57 @@ async function startBuild(wid, machineId) {
   if (store.mode === "local") simulateJob(wid, jobId);
 }
 
+// ----- move to final (Boone, Dec 14 2026) -----
+// Sessions are built and edited in _NKC PROTOOLS COMPUTER/_IN PROGRESS with every track on Out 1-2 (bounces come out as a
+// normal mix). When it's done, "Move to final" (helper/finalize.py) moves it up to _NKC PROTOOLS COMPUTER and routes it
+// for the board. Runs on the computer that has the session open, else the one that built it.
+function finalMachine(w, name) {
+  const ms = machinesNow();
+  const open = Object.entries(ms).find(([, m]) => m.online && m.openSession === name);
+  return open ? open[0] : w.build?.machine;
+}
+function finalHtml(wid, w, job) {
+  if (!job || job.status !== "done" || job.result?.test) return "";
+  const name = sessionName(w);
+  const fj = w.final?.jobId ? (store.get("finals") || {})[w.final.jobId] : null;
+  const mid = finalMachine(w, name);
+  const m = machinesNow()[mid];
+  const openElsewhere = Object.entries(machinesNow()).find(([id, x]) => x.online && x.openSession === name && id !== mid);
+  if (fj && fj.status === "done") return `<div class="glass card" style="gap:6px"><span class="label">Final ✓</span><span class="small">${h(fj.detail || "")}</span>
+    ${(fj.result?.warnings || []).map((t) => `<div class="flag warn">${h(t)}</div>`).join("")}
+    <span class="small muted">Moved by ${h(fj.by)} · ${ago(fj.finishedAt || fj.at)}. The lighting director can add SMPTE and the lyric video now.</span></div>`;
+  const busy = fj && (fj.status === "queued" || fj.status === "running");
+  return `<div class="glass card" style="gap:8px"><span class="label">Move to final</span>
+    <span class="small">When the session is done (hand edits made, MP3s bounced), this moves <b>${h(name)}</b> from _IN PROGRESS to the _NKC PROTOOLS COMPUTER folder and switches every track from Out 1-2 to the board outputs (drums and bass to no output), at 30 fps. Nothing is played. It stops and asks if a session of that name is already there.</span>
+    ${fj && fj.status === "failed" ? `<div class="flag error">${h(fj.detail || "Move to final failed.")}</div>` : ""}
+    ${busy ? `<div class="flag warn">${fj.status === "queued" ? "Waiting for" : "Working on"} ${h(m?.name || mid)}${fj.detail ? ": " + h(fj.detail) : ""} — hands off its mouse and keyboard.</div>` : ""}
+    ${openElsewhere ? `<div class="flag warn">${h(name)} is open on ${h(openElsewhere[1].name)} — close it there first.</div>` : ""}
+    <button class="btn" data-act="move-final" data-w="${h(wid)}" data-m="${h(mid || "")}" ${busy || !m || openElsewhere ? "disabled" : ""}>Move to final on ${h(m?.name || "…")}</button></div>`;
+}
+async function moveFinal(wid, machineId) {
+  const w = weekends()[wid];
+  const name = sessionName(w);
+  if (!confirm(`Move ${name} to the final folder and route it for the board? Do this only when the session is done.`)) return;
+  const job = { type: "final", weekendId: wid, sessionName: name, machine: machineId, by: me() || "?", at: Date.now(), status: "queued" };
+  const jobId = await store.push("finals", job);
+  await store.update(`weekends/${wid}`, { final: { status: "queued", jobId, machine: machineId, by: job.by, at: job.at } });
+}
+
+/** Clip gain the helper set, grouped by song (job.result.levels from helper/build.py). */
+function levelsHtml(levels) {
+  if (!levels || !levels.length) return "";
+  const set = levels.filter((l) => l.set).length;
+  const inFile = levels.every((l) => l.how === "file");
+  const short = levels.filter((l) => (l.short || 0) >= 1).length;
+  const sdb = (v) => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(1) + " dB";
+  const bySong = {};
+  for (const l of levels) (bySong[l.part] = bySong[l.part] || []).push(l);
+  return `<details class="more"><summary>${inFile ? `Stem levels · ${set} stems leveled${short ? ` · ${short} need a listen` : ""}` : `Clip gain · ${set} of ${levels.length} set`}</summary><div style="display:flex;flex-direction:column;gap:10px;margin-top:8px">
+    ${Object.entries(bySong).map(([song, ls]) => `<div><span class="small" style="font-weight:600">${h(song)}</span>
+      <div class="small muted" style="display:grid;grid-template-columns:1fr auto;gap:2px 12px;margin-top:4px">${ls.map((l) => `<span>${h(l.track)}</span><span class="num" style="text-align:right">${l.set ? sdb(l.read ?? l.gain) + ((l.short || 0) >= 1 ? ` <span style="color:var(--warn,#e0a040)">(${l.short.toFixed(1)} dB short)</span>` : "") : `<span style="color:var(--warn,#e0a040)">+${l.gain.toFixed(1)} by hand</span>`}</span>`).join("")}</div></div>`).join("")}
+    <span class="small muted">${levels.some((l) => l.lufs != null) ? "Each stem is turned up or down until it sounds as loud as the others of its kind (measured loudness, LUFS: TRACK loudest, then COUNT/GUIDE, CLICK, vocals, drums/loops, other music), with its peaks kept under −1 dBFS." : "Each stem is raised until its peak reaches the level for its kind (CLICK fullest, then COUNT/GUIDE, TRACK, drums/loops, vocals, other music); nothing is turned down."}${inFile ? " The change is in the stem's copy (its name shows it), so clip gain stays at 0 dB." : ""}</span></div></details>`;
+}
+
 /** Test mode only: pretend the helper is building so the progress screen can be tried. */
 function simulateJob(wid, jobId) {
   const m = machinesNow()[store.get(`jobs/${jobId}/machine`)];
@@ -666,11 +721,14 @@ function simulateJob(wid, jobId) {
   let i = 0;
   const tick = async () => {
     if (i < BUILD_STEPS.length) {
-      await store.update(`jobs/${jobId}`, { status: "running", step: BUILD_STEPS[i][0], detail: i === 4 ? "placing clips left to right" : "" });
+      await store.update(`jobs/${jobId}`, { status: "running", step: BUILD_STEPS[i][0], detail: BUILD_STEPS[i][0] === "spot" ? "3 of 6: The Joy" : BUILD_STEPS[i][0] === "gain" ? "Clip gain 12 of 59" : "" });
       await store.update(`weekends/${wid}/build`, { status: "building" });
       i++; setTimeout(tick, 900);
     } else {
-      await store.update(`jobs/${jobId}`, { status: "done", step: null });
+      await store.update(`jobs/${jobId}`, { status: "done", step: null, result: { test: true, manual: [], levels: [
+        { part: "The Joy", track: "CLICK", gain: 7, read: 7, set: true }, { part: "The Joy", track: "bass", gain: 6.9, read: 6.9, set: true },
+        { part: "The Joy", track: "BGV 1", gain: 11.9, read: 11.9, set: true }, { part: "I Know A Name", track: "CLICK", gain: 4, read: 4, set: true },
+        { part: "I Know A Name", track: "KEYS 2", gain: 5.3, set: false }] } });
       await store.update(`weekends/${wid}/build`, { status: "built", at: Date.now() });
     }
   };
@@ -760,6 +818,7 @@ document.addEventListener("click", async (e) => {
   else if (act === "bank-add") await bankAdd(wid, el.dataset.path, el.dataset.tab, el.dataset.for);
   else if (act === "pick-machine") { ui.buildMachine = v; render(); }
   else if (act === "start-build") await startBuild(wid, el.dataset.m);
+  else if (act === "move-final") await moveFinal(wid, el.dataset.m);
   else if (act === "send-pco") await sendToPco(wid);
   else if (act === "signout") { await store.signOut(); store.initLocal(DEMO); }
   else if (act === "reset-demo") { if (confirm("Reset the sample weekends in this browser?")) store.resetLocal(DEMO); }

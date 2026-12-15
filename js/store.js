@@ -108,7 +108,7 @@ export const store = {
 };
 
 // Live listeners on each child we use (not the library).
-const LIVE = ["weekends", "songMeta", "machines", "jobs", "settings", "sends", "sync"];
+const LIVE = ["weekends", "songMeta", "machines", "jobs", "finals", "settings", "sends", "sync"];
 async function connect() {
   // Probe access first so a missing rule shows a clear message instead of silent nothing.
   await db.ref(`${ROOT}/settings`).once("value");
