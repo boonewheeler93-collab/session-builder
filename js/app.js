@@ -198,7 +198,7 @@ function viewWeekend(wid) {
         <div class="addrow">
           <a class="btn small" href="#/w/${h(wid)}/bank">+ Song</a>
           <button class="btn small" data-act="add-moment" data-w="${h(wid)}">+ Pastoral moment</button>
-          ${!B.resolved.some((x) => x.type === "walkin") ? `<a class="btn small" href="#/w/${h(wid)}/bank?tab=walkin">+ Walk-in</a>` : ""}
+          ${walkinBtn(wid, B, "small")}
         </div>
         ${!songsN ? `<p class="small muted" style="padding:4px 8px">The plan has no songs yet. Add them here, then send the set to Planning Center.</p>` : ""}
       </div>
@@ -258,6 +258,12 @@ function nextStep(wid, w, B) {
   return { g: "song", tag: "Ready", text: "Everything checks out — build the session.", btn: `<a class="btn primary" ${build}>Build</a>` };
 }
 
+/** Pick / change the walk-in: goes to the song bank's Walk-ins tab for the plan's walk-in item. */
+function walkinBtn(wid, B, size) {
+  const wi = B.resolved.find((x) => x.type === "walkin");
+  if (!wi) return `<a class="btn ${size}" href="#/w/${h(wid)}/bank?tab=walkin">+ Walk-in</a>`;
+  return `<a class="btn ${size} ${wi.song ? "" : "primary"}" href="#/w/${h(wid)}/bank?for=${h(wi.id)}&tab=walkin">${wi.song ? "Change walk-in" : "Pick walk-in song"}</a>`;
+}
 function heroHtml(wid, w, B, sel, tlOpen) {
   const ns = nextStep(wid, w, B);
   const songs = B.resolved.filter((r) => r.type === "song");
@@ -277,6 +283,7 @@ function heroHtml(wid, w, B, sel, tlOpen) {
       ${ns.btn}
       ${ns.btn.includes("/build") ? "" : `<a class="btn" href="#/w/${h(wid)}/build">${w.build ? "Rebuild" : "Build"}</a>`}
       ${sendButton(wid, w, B)}
+      ${walkinBtn(wid, B, "")}
       <a class="btn" href="#/w/${h(wid)}/bank">+ Add song</a>
       <button class="btn ${tlOpen ? "on" : ""}" data-act="toggle-tl" aria-pressed="${tlOpen}">${icon.tl} Timeline</button>
     </div>
@@ -358,7 +365,7 @@ function detailHtml(wid, w, B, r) {
     const keyOpts = (cur) => `<option value="">—</option>` + KEYS.flatMap((k) => [k, k + "m"]).map((k) => `<option ${keyName(cur) === k ? "selected" : ""}>${k}</option>`).join("");
     body += `<div class="field"><span>Stem folder</span><div class="row" style="flex-wrap:wrap">
       <span class="grow small" style="overflow-wrap:anywhere">${r.song ? h(r.version?.base === "dropbox" ? "Boone Wheeler/" + r.version.path : (r.type === "walkin" ? "+ WALK-IN/" : "+ WORSHIP/") + r.song.path.replace(/^\+ WALK-IN\//, "")) : '<span style="color:var(--err)">none</span>'}${it.matchedBy === "auto" || (!it.libPath && r.song) ? ' <span class="tag">matched by title</span>' : ""}</span>
-      <a class="btn small" href="#/w/${h(wid)}/bank?for=${h(r.id)}${r.type === "walkin" ? "&tab=walkin" : ""}">Change</a></div></div>`;
+      <a class="btn small ${r.song ? "" : "primary"}" href="#/w/${h(wid)}/bank?for=${h(r.id)}${r.type === "walkin" ? "&tab=walkin" : ""}">${r.song ? "Change" : r.type === "walkin" ? "Pick walk-in song" : "Pick stems"}</a></div></div>`;
     body += `<div class="fields">
       ${vs.length > 1 ? `<label class="field"><span>Version</span><select class="input" data-ch="version" data-w="${h(wid)}" data-id="${h(r.id)}">${vs.map((v) => `<option value="${h(v.name)}" ${r.version?.name === v.name ? "selected" : ""}>${h(v.name)}${v.kind === "key" ? " (key folder)" : ""}${v.base === "dropbox" ? " · your Dropbox" : ""} · ${fmt(v.lengthSec)}</option>`).join("")}</select></label>` : ""}
       ${r.type === "song" ? `<label class="field"><span>Plan key</span><select class="input" data-ch="planKey" data-w="${h(wid)}" data-id="${h(r.id)}">${keyOpts(it.planKey)}</select></label>
@@ -503,7 +510,7 @@ function viewBank(wid) {
     <div class="top"><div class="row" style="gap:12px"><a class="iconbtn" href="${h(back)}" aria-label="Back">${icon.back}</a>
       <div><span class="label">${w ? (forItem ? `Choosing stems for ${h(forItem.title || "the walk-in")}` : `Adding to ${h(weekendTitle(w))}`) : "Dropbox stem library · read-only"}</span><h1>Song bank</h1></div></div>
       ${w ? `<a class="btn primary" href="${h(back)}">Done</a>` : ""}</div>
-    ${!lib ? `<div class="banner local">${libStatus === "loading" ? "Loading the library…" : "No library index yet. Run the helper's library scan (helper/library_index.py) on a laptop with Dropbox."}</div>` : ""}
+    ${!lib ? `<div class="banner local">${libStatus === "loading" ? "Loading the library…" : store.mode !== "firebase" ? `The song library loads after you sign in with the sync password. <a href="#/settings">Sign in</a>` : "No library index yet. It appears once a helper (booth or laptop) has scanned Dropbox."}</div>` : ""}
     <div class="bankbar"><div class="tabs" role="tablist">
       <button role="tab" class="${tab === "worship" ? "on" : ""}" aria-selected="${tab === "worship"}" data-act="bank-tab" data-v="worship">Worship songs</button>
       <button role="tab" class="${tab === "walkin" ? "on" : ""}" aria-selected="${tab === "walkin"}" data-act="bank-tab" data-v="walkin">Walk-ins</button>
@@ -1009,7 +1016,7 @@ store.initFirebase((ok, err) => {
   fbState.tried = true;
   if (ok) {
     fbState.error = null;
-    store.loadLibrary().then((l) => { if (l) lib = l; render(); });
+    store.loadLibrary().then((l) => { if (l) { lib = l; libStatus = "ok"; } render(); });
   } else if (err) {
     fbState.error = /permission/i.test(err.message) ? `no access to /${ROOT} yet (add the database rule)` : err.message;
     store.initLocal(DEMO);
