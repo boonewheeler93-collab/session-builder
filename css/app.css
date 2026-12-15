@@ -398,3 +398,60 @@ table.map th { font-weight: 800; }
 .modal { background: rgba(3, 5, 12, 0.72); }
 .modal .card { background: linear-gradient(160deg, rgba(22, 28, 52, 0.98), rgba(12, 16, 34, 0.98)); }
 .toast { background: rgba(18, 23, 44, 0.96); border-color: var(--line-2); font-weight: 700; }
+
+/* ----- UX (Dec 14 2026): status card, set ribbon, list sections, phone touch targets ----- */
+[data-type="countdown"], [data-type="beginsNow"] { --g: var(--c-video); --gbg: var(--c-video-bg); --gbd: var(--c-video-bd); }
+[data-type="walkin"] { --g: var(--c-pre); --gbg: var(--c-pre-bg); --gbd: var(--c-pre-bd); }
+[data-type="song"] { --g: var(--c-song); --gbg: var(--c-song-bg); --gbd: var(--c-song-bd); }
+[data-type="moment"] { --g: var(--c-moment); --gbg: var(--c-moment-bg); --gbd: var(--c-moment-bd); }
+
+/* status card = the band view's hero: one colour for the state, one sentence, the next action */
+.hero { --g: var(--accent); --gbg: rgba(157, 176, 255, 0.14); --gbd: var(--accent-line);
+  padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; border-color: var(--gbd);
+  background: radial-gradient(120% 90% at 50% 0%, var(--gbg), transparent 70%), linear-gradient(160deg, var(--glass-a), var(--glass-b)); }
+.hero[data-g="song"] { --g: var(--c-song); --gbg: var(--c-song-bg); --gbd: var(--c-song-bd); }
+.hero[data-g="pre"] { --g: var(--c-pre); --gbg: var(--c-pre-bg); --gbd: var(--c-pre-bd); }
+.hero[data-g="warn"] { --g: var(--warn); --gbg: var(--warn-soft); --gbd: rgba(255, 194, 114, 0.5); }
+.hero[data-g="err"] { --g: var(--err); --gbg: var(--err-soft); --gbd: rgba(255, 107, 98, 0.52); }
+.hero-top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.htag { flex: none; font-size: 12px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; color: #05070f; background: var(--g); }
+.htext { font-weight: 700; font-size: 15px; line-height: 1.4; color: var(--ink); min-width: 0; flex: 1 1 260px; }
+.hstats { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+.hs { display: flex; flex-direction: column; gap: 1px; }
+.hs .v { font-size: 24px; font-weight: 700; color: var(--ink); line-height: 1.1; }
+.hs:first-child .v { color: var(--g); }
+.hs .k { font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-4); }
+.hactions { display: flex; flex-wrap: wrap; gap: 8px; }
+.hactions .chip { align-self: center; }
+
+/* set ribbon (band view .bd-rib) */
+.rb { position: relative; }
+.rb-labels { position: relative; height: 15px; margin-bottom: 3px; }
+.rb-labels span { position: absolute; top: 0; white-space: nowrap; font-weight: 800; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--g); }
+.rb-track { position: relative; height: 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); overflow: hidden; }
+.rb-seg { position: absolute; top: 0; bottom: 0; padding: 0; border: 0; border-right: 1px solid rgba(5, 7, 15, 0.7); background: var(--g); opacity: 0.82; display: block; }
+button.rb-seg { cursor: pointer; }
+.rb-seg:hover, .rb-seg.sel { opacity: 1; box-shadow: 0 0 10px var(--g); }
+.rb-seg[data-type="moment"] { top: 3px; bottom: 3px; border-radius: 3px; }
+.rb-head { position: absolute; top: -2px; bottom: -2px; width: 3px; margin-left: -1px; border-radius: 2px; background: #fff; box-shadow: 0 0 8px rgba(255, 255, 255, 0.8); pointer-events: none; }
+.rb-ends { display: flex; justify-content: space-between; color: var(--ink-4); margin-top: 3px; font-size: 11px; }
+.rb.small .rb-track { height: 6px; }
+.rb.small .rb-seg { opacity: 0.7; }
+
+/* list sections (band view .bd-sec chips) */
+.lsec { padding: 8px 2px 2px; }
+.lsec:first-child { padding-top: 2px; }
+.lchip { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--g); padding: 3px 11px; border-radius: 999px; border: 1px solid var(--gbd); background: var(--gbg); }
+
+/* phone: bigger touch targets, actions stack two to a row */
+@media (max-width: 720px) {
+  .hero { padding: 14px; gap: 12px; }
+  .hs .v { font-size: 21px; }
+  .hactions .btn { flex: 1 1 calc(50% - 4px); min-height: 48px; }
+  .hactions .btn.primary { flex-basis: 100%; min-height: 52px; font-size: 16px; }
+  .rb-track { height: 18px; }
+  .li { min-height: 64px; padding: 10px 12px; }
+  .addrow .btn { flex: 1 1 auto; min-height: 46px; }
+  .iconbtn { width: 48px; height: 48px; }
+  .btn.small { min-height: 42px; }
+}

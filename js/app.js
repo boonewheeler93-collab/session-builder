@@ -138,6 +138,7 @@ function viewHome() {
     return `<a href="#/w/${h(w.id)}" class="glass wk ${i === 0 && upcoming.includes(w) ? "next" : ""}">
       <div class="row" style="justify-content:space-between;align-items:baseline"><span class="num t">${h(weekendTitle(w))}</span><span class="chip ${st.cls}">${h(st.text)}</span></div>
       <span style="font-size:14px;color:var(--ink-2);line-height:1.45">${h(line || "No songs in the plan yet")}</span>
+      ${songs.length ? ribbonHtml(w.id, B, null, true) : ""}
       <div class="row small muted" style="justify-content:space-between;flex-wrap:wrap">
         <span>${songs.length} song${songs.length === 1 ? "" : "s"}${moments.length ? ` · ${moments.map((m) => m.title.toLowerCase()).join(", ")}` : ""}</span>
         <span>${B.tl.bounce ? "WORSHIP " + fmt(B.tl.bounce.end - B.tl.bounce.start) : ""} · ${h(w.serviceType || "")}</span>
@@ -183,25 +184,14 @@ function viewWeekend(wid) {
         <div><span class="label">${h(w.serviceType || "Northland | Weekend")}${w.planTitle ? " · " + h(w.planTitle) : ""} · ${w.planUrl ? `<a href="${h(w.planUrl)}" target="_blank" rel="noopener">open in Planning Center</a>` : w.source === "planner" ? "planned here" : "from Planning Center"}</span>
         <h1 class="num">${h(weekendTitle(w))} <span class="muted" style="font-size:15px;font-weight:500">${h(sessionName(w))}</span></h1></div>
       </div>
-      <div class="wrapflex">
-        <span class="chip num">Set ends ≈ ${fmt(B.tl.bounce?.end)}</span>
-        ${B.tl.bounce ? `<span class="chip num hide-phone">WORSHIP ${fmt(B.tl.bounce.end - B.tl.bounce.start)}</span>` : ""}
-        ${warns ? `<span class="chip warn">${warns} to check</span>` : `<span class="chip ok">No flags</span>`}
-        ${B.edits.length ? `<span class="chip">${B.edits.length} arrangement edit${B.edits.length > 1 ? "s" : ""}</span>` : ""}
-        ${B.steps.length ? `<span class="chip">${B.steps.length} manual step${B.steps.length > 1 ? "s" : ""}</span>` : ""}
-        <button class="btn small ${tlOpen ? "on" : ""}" data-act="toggle-tl" aria-pressed="${tlOpen}">${icon.tl} Timeline</button>
-        <a class="btn" href="#/w/${h(wid)}/bank">+ Add song</a>
-        ${sendButton(wid, w, B)}
-        <a class="btn primary" href="#/w/${h(wid)}/build">${st.text.startsWith("Built") || st.text === "Uploaded" ? "Rebuild" : "Build"}</a>
-      </div>
     </div>
     ${modeBanner()}
-    ${w.build ? buildLine({ ...w, id: wid }) : ""}
+    ${heroHtml(wid, w, B, sel, tlOpen)}
     ${w.changedSinceSend ? `<div class="banner local">The plan changed in Planning Center after it was sent from here. Planning Center wins: the list below shows the plan as it is now.</div>` : ""}
     ${tlOpen ? timelineHtml(wid, B, sel) : ""}
     <div class="panes">
       <div class="glass list" role="list">
-        ${B.resolved.map((x) => listRow(wid, x, sel)).join("")}
+        ${listSections(wid, B, sel)}
         <div class="addrow">
           <a class="btn small" href="#/w/${h(wid)}/bank">+ Song</a>
           <button class="btn small" data-act="add-moment" data-w="${h(wid)}">+ Pastoral moment</button>
@@ -215,6 +205,87 @@ function viewWeekend(wid) {
       </div>
     </div>
   </div>`;
+}
+
+// ----- weekend: status card, ribbon, sections (Start Times band-view style, Dec 14 2026) -----
+const PART_LABEL = { countdown: "Countdown", beginsNow: "Begins Now", walkin: "Walk-in", moment: "Moment" };
+
+/** Whole session as one coloured bar (like the band view's ribbon); tap a block to select it. */
+function ribbonHtml(wid, B, sel, small = false) {
+  const T = Math.max(B.tl.end || 0, 60);
+  const pct = (x) => ((Math.max(0, x) / T) * 100).toFixed(3) + "%";
+  const parts = B.resolved.filter((r) => r.t && r.t.end > r.t.start);
+  const order = { video: 0, music: 1, pad: 2 };
+  const blocks = [...parts].sort((a, b) => (order[a.lane] ?? 1) - (order[b.lane] ?? 1)).map((r) => {
+    const name = r.title || PART_LABEL[r.type] || r.type;
+    const tag = small ? "i" : "button";
+    const act = small ? "" : ` data-act="sel" data-w="${h(wid)}" data-id="${h(r.id)}" aria-label="${h(name)}, ${fmt(r.t.start)}"`;
+    return `<${tag} class="rb-seg ${r.id === sel ? "sel" : ""}" data-type="${h(r.type)}"${act} title="${h(name)} · ${fmt(r.t.start)} – ${fmt(r.t.end)}"
+      style="left:${pct(r.t.start)};width:max(4px, ${pct(r.t.end - r.t.start)})"></${tag}>`;
+  }).join("");
+  const sr = parts.find((r) => r.id === sel);
+  const worship = parts.find((r) => r.type === "beginsNow" || r.type === "song");
+  const labels = small ? "" : `<div class="rb-labels"><span data-type="walkin" style="left:0">Pre-service</span>${worship ? `<span data-type="song" style="left:${pct(worship.t.start)}">Worship</span>` : ""}</div>`;
+  return `<div class="rb ${small ? "small" : ""}">${labels}<div class="rb-track">${blocks}${sr && !small ? `<span class="rb-head" style="left:${pct(sr.t.start)}"></span>` : ""}</div>
+    ${small ? "" : `<div class="rb-ends small num"><span>0:00</span><span>${fmt(T)}</span></div>`}</div>`;
+}
+
+/** What this weekend needs next, in one sentence, with the action for it. */
+function nextStep(wid, w, B) {
+  const b = w.build;
+  const flagged = B.resolved.filter((r) => r.flags.some((f) => f.level !== "info"));
+  const errs = flagged.filter((r) => r.flags.some((f) => f.level === "error"));
+  const m = b ? machinesNow()[b.machine] : null;
+  const build = `href="#/w/${h(wid)}/build"`;
+  if (b?.status === "queued" || b?.status === "building")
+    return { g: "accent", tag: b.status === "queued" ? "Queued" : "Building", text: `${b.status === "queued" ? "Waiting for" : "Building on"} ${m?.name || b.machine || "?"} · started by ${b.by || "?"} ${ago(b.at)}`, btn: `<a class="btn primary" ${build}>Progress</a>` };
+  if (b?.status === "failed")
+    return { g: "err", tag: "Build failed", text: `On ${m?.name || b.machine || "?"} ${ago(b.at)} — see what went wrong and try again`, btn: `<a class="btn primary" ${build}>See build</a>` };
+  if (b && ["built", "finished", "uploaded"].includes(b.status))
+    return { g: "song", tag: b.status === "uploaded" ? "Uploaded" : "Built", text: `By ${b.by || "?"} on ${m?.name || b.machine || "?"} ${ago(b.at)}. Edit by hand in Pro Tools, bounce, then Move to final.`, btn: `<a class="btn primary" ${build}>Session & Move to final</a>` };
+  if (!B.resolved.some((r) => r.type === "song"))
+    return { g: "pre", tag: "Blank plan", text: "No songs yet — add them from the song bank, then send the set to Planning Center.", btn: `<a class="btn primary" href="#/w/${h(wid)}/bank">+ Add songs</a>` };
+  if (flagged.length) {
+    const first = (errs[0] || flagged[0]);
+    const n = flagged.length;
+    return { g: errs.length ? "err" : "warn", tag: errs.length ? `${errs.length} to fix` : `${n} to check`,
+      text: `${first.title || PART_LABEL[first.type]}: ${first.flags.find((f) => f.level !== "info").text}${n > 1 ? ` · and ${n - 1} more` : ""}`,
+      btn: `<button class="btn primary" data-act="sel" data-scroll="1" data-w="${h(wid)}" data-id="${h(first.id)}">Show ${n > 1 ? "first" : "it"}</button>` };
+  }
+  return { g: "song", tag: "Ready", text: "Everything checks out — build the session.", btn: `<a class="btn primary" ${build}>Build</a>` };
+}
+
+function heroHtml(wid, w, B, sel, tlOpen) {
+  const ns = nextStep(wid, w, B);
+  const songs = B.resolved.filter((r) => r.type === "song");
+  const shifted = songs.filter((r) => r.shift && !r.pnt).length;
+  const stat = (v, k) => `<div class="hs"><span class="v num">${v}</span><span class="k">${k}</span></div>`;
+  return `<section class="glass hero" data-g="${ns.g}" aria-label="Status">
+    <div class="hero-top"><span class="htag">${h(ns.tag)}</span><span class="htext">${h(ns.text)}</span></div>
+    ${ribbonHtml(wid, B, sel)}
+    <div class="hstats">
+      ${B.tl.bounce ? stat(fmt(B.tl.bounce.end - B.tl.bounce.start), "WORSHIP bounce") : ""}
+      ${stat(fmt(B.tl.bounce?.end ?? B.tl.end), "Set ends")}
+      ${stat(songs.length, songs.length === 1 ? "song" : "songs")}
+      ${shifted ? stat(shifted, "key change" + (shifted > 1 ? "s" : "")) : ""}
+      ${B.edits.length ? stat(B.edits.length, "arrangement edit" + (B.edits.length > 1 ? "s" : "")) : ""}
+    </div>
+    <div class="hactions">
+      ${ns.btn}
+      ${ns.btn.includes("/build") ? "" : `<a class="btn" href="#/w/${h(wid)}/build">${w.build ? "Rebuild" : "Build"}</a>`}
+      ${sendButton(wid, w, B)}
+      <a class="btn" href="#/w/${h(wid)}/bank">+ Add song</a>
+      <button class="btn ${tlOpen ? "on" : ""}" data-act="toggle-tl" aria-pressed="${tlOpen}">${icon.tl} Timeline</button>
+    </div>
+  </section>`;
+}
+
+/** The set in sections, like the band view: Pre-service (countdown, walk-in) and Worship (Begins Now on). */
+function listSections(wid, B, sel) {
+  const pre = B.resolved.filter((r) => r.type === "countdown" || r.type === "walkin");
+  const rest = B.resolved.filter((r) => !pre.includes(r));
+  const sec = (name, type, rows) => rows.length ? `<div class="lsec" data-type="${type}"><span class="lchip">${name}</span></div>${rows.map((x) => listRow(wid, x, sel)).join("")}` : "";
+  return sec("Pre-service", "walkin", pre) + sec("Worship", "song", rest);
 }
 
 function buildLine(w) {
@@ -788,7 +859,7 @@ document.addEventListener("click", async (e) => {
   const { act, w: wid, id, d, v } = el.dataset;
   if (act === "sel") {
     ui.sel[wid] = id; render();
-    if (window.innerWidth <= 720 && el.classList.contains("li")) document.getElementById("detail")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (window.innerWidth <= 720 && (el.classList.contains("li") || el.dataset.scroll)) document.getElementById("detail")?.scrollIntoView({ behavior: "smooth", block: "start" });
   } else if (act === "toggle-tl") { LS.set("timeline", !LS.get("timeline", window.innerWidth > 720)); render(); }
   else if (act === "nudge") { const it = weekends()[wid].items.find((x) => x.id === id); await patchItem(wid, id, { nudgeBars: (it.nudgeBars || 0) + +d }); }
   else if (act === "nudge0") await patchItem(wid, id, { nudgeBars: 0 });
