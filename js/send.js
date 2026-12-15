@@ -4,7 +4,9 @@
 // songs (song items with arrangement, plan key, length from stems) and in-set moments under WORSHIP in set
 // order, after BEGINS NOW and before STAGE TIME. Songs missing from PCO's song library: ask, don't guess.
 
-const walkinTitle = (r) => `Walk-in:  ${r.title}${r.song?.artist ? " - " + r.song.artist : ""}`;
+// The walk-in's own title can be blank (the plan's "Walk-in:" placeholder), so fall back to the chosen song's title.
+const walkinName = (r) => (r.title || r.song?.title || "").trim();
+const walkinTitle = (r) => `Walk-in:  ${walkinName(r)}${r.song?.artist ? " - " + r.song.artist : ""}`;
 const secs = (x) => (x == null ? null : Math.round(x));
 
 /** Returns { changes, keep, warnings, blockers }. */
@@ -27,6 +29,7 @@ export function planSend(w, B) {
         else keep.push({ title: it.pcoTitle, why: "already in the plan" });
         continue;
       }
+      if (!walkinName(r)) { blockers.push("Walk-in: the song has no title — pick it again or type its name before sending."); continue; }
       const want = walkinTitle(r);
       if (!fromPlan) {
         changes.push({ op: "rename", itemId: it.pcoItemId || null, from: it.pcoTitle || "Walk-in:", title: want, lengthSec: secs(r.lengthSec), kind: "plain",
