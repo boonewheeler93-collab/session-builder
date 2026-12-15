@@ -242,7 +242,7 @@ function listRow(wid, r, sel) {
   }
   if (r.type === "moment" && r.padOn) badge = `<span class="badge" style="background:var(--pad)">${h(r.padKey || "?")}</span>`;
   const title = r.title || (r.type === "walkin" ? "Walk-in" : "Untitled");
-  return `<button class="li ${r.id === sel ? "sel" : ""}" data-act="sel" data-w="${h(wid)}" data-id="${h(r.id)}" role="listitem" aria-current="${r.id === sel}">
+  return `<button class="li ${r.id === sel ? "sel" : ""}" data-type="${h(r.type)}" data-act="sel" data-w="${h(wid)}" data-id="${h(r.id)}" role="listitem" aria-current="${r.id === sel}">
     <span class="tm num">${fmt(t.start)}</span>
     <span class="grow"><span class="tt">${h(title)}</span><span class="st">${h(sub)}</span></span>
     ${fl.length ? `<span class="flagdot ${hasErr ? "err" : ""}" title="${h(fl.map((f) => f.text).join("\n"))}"></span>` : ""}

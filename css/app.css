@@ -248,3 +248,153 @@ details.more[open] summary::before { transform: rotate(90deg); }
   .hide-phone { display: none !important; }
 }
 @media (min-width: 721px) { .only-phone { display: none !important; } }
+
+/* =====================================================================================================
+   Start Times look (Boone, Dec 14 2026): same family as the Start Times band view
+   (boonewheeler93-collab.github.io/start-times/band.html) — deep navy, blue/cyan glow, Manrope, booth number font,
+   glass cards, and each part type in its band-view colour with a stripe down the left edge.
+   ===================================================================================================== */
+:root {
+  --bg: #060914;
+  --ink: #eef1fb;
+  --ink-2: #c9d0ee;
+  --ink-3: #a6afcb;
+  --ink-4: #8f99bf;
+  --glass-a: rgba(255, 255, 255, 0.085);
+  --glass-b: rgba(255, 255, 255, 0.035);
+  --glass-hi: rgba(255, 255, 255, 0.16);
+  --line: rgba(255, 255, 255, 0.09);
+  --line-2: rgba(255, 255, 255, 0.16);
+  --field: rgba(7, 10, 26, 0.55);
+  --accent: #9db0ff;
+  --accent-soft: rgba(157, 176, 255, 0.13);
+  --accent-line: rgba(157, 176, 255, 0.55);
+  --warn: #ffc272;
+  --warn-soft: rgba(255, 194, 114, 0.13);
+  --ok: #5fe39a;
+  --ok-soft: rgba(95, 227, 154, 0.13);
+  --err: #ff6b62;
+  --err-soft: rgba(255, 107, 98, 0.14);
+  --pad: #b48cff;
+  --pad-soft: rgba(180, 140, 255, 0.15);
+  --radius: 20px;
+  /* band-view part colours: --g text/stripe, --gbg tint, --gbd border */
+  --c-video: #7fb2ff;  --c-video-bg: rgba(127, 178, 255, 0.13); --c-video-bd: rgba(127, 178, 255, 0.5);
+  --c-pre: #6fe3ee;    --c-pre-bg: rgba(111, 227, 238, 0.12);   --c-pre-bd: rgba(111, 227, 238, 0.42);
+  --c-song: #5fe39a;   --c-song-bg: rgba(95, 227, 154, 0.13);   --c-song-bd: rgba(95, 227, 154, 0.48);
+  --c-moment: #b48cff; --c-moment-bg: rgba(180, 140, 255, 0.15); --c-moment-bd: rgba(180, 140, 255, 0.55);
+  --display: "Manrope", "Helvetica Neue", Arial, sans-serif;
+  --body: "Manrope", "Helvetica Neue", Arial, sans-serif;
+  --clockfont: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Helvetica Neue", Arial, sans-serif;
+}
+html, body { background: var(--bg); }
+body {
+  background: var(--bg);
+  background-image: radial-gradient(60vmax 50vmax at 0% 0%, rgba(102, 131, 255, 0.16), transparent 60%),
+                    radial-gradient(50vmax 40vmax at 100% 100%, rgba(111, 227, 238, 0.08), transparent 60%);
+  background-attachment: fixed;
+  font-weight: 500;
+}
+a:hover { color: #c4d0ff; }
+
+/* numbers: the booth's number font, every digit in a fixed-width slot (like Start Times) */
+.num, .li .tm, .tl .ruler span, .blk small, .fact .v, .bd-num { font-family: var(--clockfont); font-feature-settings: "tnum" 1, "lnum" 1; letter-spacing: 0; }
+
+/* glass cards */
+.glass {
+  background: linear-gradient(160deg, var(--glass-a), var(--glass-b));
+  border: 1px solid var(--line-2);
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 18px 40px rgba(0, 0, 0, 0.32);
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+}
+.label { font-weight: 800; letter-spacing: 0.07em; color: var(--ink-4); }
+.top h1, .card h2 { font-weight: 800; letter-spacing: -0.02em; }
+
+/* buttons, chips */
+.btn { font-weight: 700; border-radius: 14px; border-color: var(--line-2); }
+.btn:hover { background: rgba(255, 255, 255, 0.06); }
+.btn.primary { background: linear-gradient(180deg, #b9c6ff, #8fa3ff); color: #0a1030; border-color: transparent; font-weight: 800; box-shadow: 0 6px 18px rgba(127, 150, 255, 0.28); }
+.btn.primary:hover { background: linear-gradient(180deg, #c8d3ff, #9db0ff); }
+.btn.on { background: var(--accent-soft); border-color: var(--accent-line); color: #dfe5ff; }
+.iconbtn { border-radius: 14px; background: linear-gradient(160deg, var(--glass-a), var(--glass-b)); border-color: var(--line-2); }
+.chip { font-weight: 700; border-color: var(--line-2); color: var(--ink-2); }
+.chip.warn { color: var(--warn); border-color: rgba(255, 194, 114, 0.5); background: var(--warn-soft); }
+.chip.ok { color: var(--ok); border-color: var(--c-song-bd); background: var(--ok-soft); }
+.chip.err { color: var(--err); border-color: rgba(255, 107, 98, 0.5); background: var(--err-soft); }
+.chip.solid { background: var(--accent); color: #0a1030; font-weight: 800; }
+.banner.local { background: rgba(255, 209, 102, 0.1); color: #ffd98a; border-color: rgba(255, 209, 102, 0.45); font-weight: 600; }
+.flag { font-weight: 600; border-radius: 12px; }
+.flag.warn { background: var(--warn-soft); color: #ffd9a8; border: 1px solid rgba(255, 194, 114, 0.3); }
+.flag.error { background: var(--err-soft); color: #ffc2bc; border: 1px solid rgba(255, 107, 98, 0.35); }
+
+/* home: weekend cards look like band-view rows (stripe + tint); the next weekend glows like the band hero */
+.wk { --g: var(--c-song); --gbg: var(--c-song-bg); --gbd: var(--c-song-bd);
+  border-left: 4px solid var(--g); background: linear-gradient(90deg, var(--gbg), rgba(255, 255, 255, 0.02) 70%); }
+.wk .t { font-weight: 800; font-size: 20px; letter-spacing: -0.01em; }
+.wk.next { --g: var(--accent); --gbg: rgba(157, 176, 255, 0.14); --gbd: var(--accent-line);
+  border-color: var(--gbd); border-left-color: var(--g);
+  background: radial-gradient(120% 90% at 50% 0%, var(--gbg), transparent 70%), linear-gradient(160deg, var(--glass-a), var(--glass-b));
+  box-shadow: 0 0 0 1px var(--gbd), 0 0 24px rgba(157, 176, 255, 0.18), 0 18px 40px rgba(0, 0, 0, 0.32); }
+.machine { font-weight: 700; }
+
+/* weekend list: each part is a band-view row in its colour */
+.list { gap: 6px; padding: 10px; }
+.li { --g: var(--ink-3); --gbg: rgba(255, 255, 255, 0.04); --gbd: var(--line-2);
+  border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.07); border-left: 4px solid var(--g);
+  background: linear-gradient(90deg, var(--gbg), rgba(255, 255, 255, 0.02) 70%); }
+.li[data-type="countdown"], .li[data-type="beginsNow"] { --g: var(--c-video); --gbg: var(--c-video-bg); --gbd: var(--c-video-bd); }
+.li[data-type="walkin"] { --g: var(--c-pre); --gbg: var(--c-pre-bg); --gbd: var(--c-pre-bd); }
+.li[data-type="song"] { --g: var(--c-song); --gbg: var(--c-song-bg); --gbd: var(--c-song-bd); }
+.li[data-type="moment"] { --g: var(--c-moment); --gbg: var(--c-moment-bg); --gbd: var(--c-moment-bd); }
+.li:hover { background: linear-gradient(90deg, var(--gbg), rgba(255, 255, 255, 0.05) 80%); border-color: rgba(255, 255, 255, 0.12); border-left-color: var(--g); }
+.li.sel { border-color: var(--gbd); border-left-color: var(--g); background: linear-gradient(90deg, var(--gbg), rgba(255, 255, 255, 0.04) 80%);
+  box-shadow: 0 0 0 1px var(--gbd), 0 0 20px var(--gbg); }
+.li .tm { color: var(--g); font-weight: 700; font-size: 13px; }
+.li .tt { font-weight: 800; font-size: 15px; }
+.li .st { color: var(--ink-3); font-weight: 600; }
+/* key badge like the band view's: outlined, in the part's colour */
+.badge { background: rgba(255, 255, 255, 0.08); color: var(--g, var(--ok)); border: 1px solid var(--gbd, var(--c-song-bd)); border-radius: 8px; font-weight: 800; height: 24px; }
+.badge.warn { background: var(--warn-soft); color: var(--warn); border-color: rgba(255, 194, 114, 0.55); }
+.badge.err { background: var(--err-soft); color: var(--err); border-color: rgba(255, 107, 98, 0.55); }
+.badge.ghost { background: transparent; color: var(--ink-4); border-color: var(--line-2); }
+.li[data-type="moment"] .badge { background: rgba(255, 255, 255, 0.08) !important; color: var(--c-moment); border-color: var(--c-moment-bd); }
+
+/* detail card and facts */
+.fact { border-radius: 14px; border-color: rgba(255, 255, 255, 0.08); background: rgba(7, 10, 26, 0.45); }
+.fact .v { font-weight: 700; font-size: 19px; }
+.input, select.input { border-radius: 12px; border-color: var(--line-2); background: var(--field); font-weight: 600; }
+.switch input:checked { background: var(--ok); }
+.stepper { border-color: var(--line-2); border-radius: 14px; }
+.check i { border-color: var(--warn); border-radius: 6px; }
+table.map th { font-weight: 800; }
+
+/* timeline: blocks in the band-view colours */
+.lane .track { border-radius: 12px; background: rgba(7, 10, 26, 0.4); border-color: rgba(255, 255, 255, 0.07); }
+.lane .name { font-weight: 800; }
+.blk { border-radius: 8px; font-weight: 800; border-left-width: 3px; }
+.blk.video { background: var(--c-video-bg); border-color: var(--c-video-bd); border-left-color: var(--c-video); }
+.blk.walkin { background: var(--c-pre-bg); border-color: var(--c-pre-bd); border-left-color: var(--c-pre); }
+.blk.song { background: var(--c-song-bg); border-color: var(--c-song-bd); border-left-color: var(--c-song); }
+.blk.pad { background: var(--c-moment-bg); border-color: var(--c-moment-bd); border-left-color: var(--c-moment); }
+.blk.moment { border-color: var(--c-moment-bd); }
+.blk.sel { box-shadow: 0 0 0 2px #fff inset, 0 0 18px rgba(255, 255, 255, 0.18); }
+.bounce .ln { border-top-color: var(--warn); }
+.bounce span { background: #0b1022; color: var(--warn); font-weight: 800; }
+
+/* song bank, build */
+.tabs { border-radius: 16px; background: rgba(7, 10, 26, 0.45); border-color: var(--line-2); }
+.tabs button.on { background: var(--accent-soft); color: #dfe5ff; font-weight: 800; box-shadow: inset 0 0 0 1px var(--accent-line); }
+.sec { font-weight: 700; }
+.sec.on { background: var(--accent); color: #0a1030; font-weight: 800; }
+.song { border-left: 4px solid var(--c-song); }
+.song .t { font-weight: 800; }
+.addbtn.on { background: var(--ok); border-color: var(--ok); color: #05120b; }
+.pick { border-radius: 16px; background: linear-gradient(160deg, var(--glass-a), var(--glass-b)); border-color: var(--line-2); }
+.pick.on { border-color: var(--accent-line); background: radial-gradient(120% 90% at 50% 0%, rgba(157, 176, 255, 0.16), transparent 70%), linear-gradient(160deg, var(--glass-a), var(--glass-b));
+  box-shadow: 0 0 0 1px var(--accent-line), 0 0 20px rgba(157, 176, 255, 0.16); }
+.stp .ic.done { background: var(--ok); color: #05120b; }
+.stp .ic.active { border-color: var(--accent); box-shadow: 0 0 12px rgba(157, 176, 255, 0.5); }
+.bar > div { background: linear-gradient(90deg, var(--accent), var(--c-pre)); }
+.modal { background: rgba(3, 5, 12, 0.72); }
+.modal .card { background: linear-gradient(160deg, rgba(22, 28, 52, 0.98), rgba(12, 16, 34, 0.98)); }
+.toast { background: rgba(18, 23, 44, 0.96); border-color: var(--line-2); font-weight: 700; }
